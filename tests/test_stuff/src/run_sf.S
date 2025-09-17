@@ -36,6 +36,8 @@ FUNCTION_NAME:
     stw r4, sp[SDAC_STACK_TIMEOUT_PERIOD]
     ldw r4, r0[SDAC_TIMEOUT_RESID];
     stw r4, sp[SDAC_STACK_TIMEOUT_RESID]
+    ldw r4, r0[SDAC_TIMEOUT_WORD];
+    stw r4, sp[SDAC_STACK_TIMEOUT_WORD]
 
     // Initialise registers for sigma_delta_1_5_test
     ldw  r10, r0[SDAC_PWM_LOOKUP]
