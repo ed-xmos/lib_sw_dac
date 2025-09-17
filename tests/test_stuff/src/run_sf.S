@@ -34,8 +34,6 @@ FUNCTION_NAME:
     stw r0, sp[SDAC_STACK_SD_STRUCT_BASE] // Store sd struct addr
     ldw r4, r0[SDAC_TIMEOUT_PERIOD];
     stw r4, sp[SDAC_STACK_TIMEOUT_PERIOD]
-    ldw r4, r0[SDAC_TIMEOUT_TRIG];
-    stw r4, sp[SDAC_STACK_TIMEOUT_TRIG]
     ldw r4, r0[SDAC_TIMEOUT_RESID];
     stw r4, sp[SDAC_STACK_TIMEOUT_RESID]
 

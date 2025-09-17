@@ -165,7 +165,7 @@ void run_sd_pwm(sw_dac_sf_t *sd, chanend_t c_in) {
     sd->timeout_word = 0x0ff0;
     sd->timeout_resid = tmr;
     sd->timeout_occurred = 0;
-    hwtimer_set_trigger_time(sd->timeout_resid, hwtimer_get_time(tmr) + sd->timeout_period);
+    hwtimer_set_trigger_time(sd->timeout_resid, hwtimer_get_time(tmr) + sd->timeout_period + 20);
 
     sigma_delta_1_5_test(sd, c_in);
 }
