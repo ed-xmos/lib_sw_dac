@@ -18,15 +18,16 @@
 #include "../../common/sin1500.h"
 #include <xscope.h>
 
+const int n_sd_loops = 5;
 
-DECLARE_JOB(test_app, (chanend_t, int, int));
-void test_app(chanend_t c_sd_in, int burn, int n_loops) {
+
+DECLARE_JOB(test_app, (sw_dac_sf_t *, chanend_t, int, int));
+void test_app(sw_dac_sf_t *sd, chanend_t c_sd_in, int burn, int n_loops) {
     xscope_mode_lossless();
     
     if(burn){
         local_thread_mode_set_bits(thread_mode_fast); // Always issue
     }
-    int n_sd_loops = 5;
 
     const int num_buffs_in_sd = 4;
 
@@ -53,7 +54,7 @@ void test_app(chanend_t c_sd_in, int burn, int n_loops) {
 
     }
 
-    printf("Completed test app\n");
+    printf("Completed test app, timed out: %d\n", sd->timeout_occurred);
     _Exit(0);
 }
 
@@ -133,8 +134,8 @@ void select_test(chanend_t c, hwtimer_t tmr)
     }
 }
 
-DECLARE_JOB(test_select, (chanend_t));
-void test_select(chanend_t c){
+DECLARE_JOB(test_select, (sw_dac_sf_t *, chanend_t));
+void test_select(sw_dac_sf_t *sd, chanend_t c){
     hwtimer_t tmr = hwtimer_alloc();
     int time_trig = hwtimer_get_time(tmr);
     // Increase delay until we hit threshold
@@ -160,12 +161,11 @@ extern void sigma_delta_1_5_test(sw_dac_sf_t *sd, chanend_t ce); // does not ret
 DECLARE_JOB(run_sd_pwm, (sw_dac_sf_t *, chanend_t));
 void run_sd_pwm(sw_dac_sf_t *sd, chanend_t c_in) {
     hwtimer_t tmr = hwtimer_alloc();
-    sd->timeout_period = 100; // at 1.5MHz this should be 66.666
-    sd->timeout_trigger = hwtimer_get_time(tmr);
-    sd->timeout_trigger += sd->timeout_period;
-    sd->timeout_word = 0x55555555;
+    sd->timeout_period = 80 * n_sd_loops; // at 1.5MHz this should be 66.666 so set above
+    sd->timeout_word = 0x0ff0;
     sd->timeout_resid = tmr;
-    hwtimer_set_trigger_time(sd->timeout_resid, sd->timeout_trigger);
+    sd->timeout_occurred = 0;
+    hwtimer_set_trigger_time(sd->timeout_resid, hwtimer_get_time(tmr) + sd->timeout_period);
 
     sigma_delta_1_5_test(sd, c_in);
 }
@@ -180,7 +180,7 @@ int main(int argc, char *argv[]) {
     int burn = atoi(argv[1]);
     int n_loops = atoi(argv[2]);
 
-    printf("Started test app, loops: %d, burn: %d\n", burn, n_loops);
+    printf("Started test app, loops: %d, burn: %d\n", n_loops, burn);
 
 
     channel_t c_sd_ip = chan_alloc();
@@ -208,12 +208,12 @@ int main(int argc, char *argv[]) {
         PJOB(burn,              ()),
         PJOB(burn,              ()),
         PJOB(burn,              ()),
-        PJOB(test_app,          (c_sd_ip.end_a, burn, n_loops)),
+        PJOB(test_app,          (&sd, c_sd_ip.end_a, burn, n_loops)),
         PJOB(run_sd_pwm,        (&sd, c_sd_ip.end_b))
         );
     } else {
     PAR_JOBS(
-        PJOB(test_app,          (c_sd_ip.end_a, burn, n_loops)),
+        PJOB(test_app,          (&sd, c_sd_ip.end_a, burn, n_loops)),
         PJOB(run_sd_pwm,        (&sd, c_sd_ip.end_b))
         );
 

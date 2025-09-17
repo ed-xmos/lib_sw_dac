@@ -32,10 +32,10 @@ typedef struct {
     xclock_t clock_block;
     int *sd_coeffs;
     port_t out_ports[CHANNELS];
-    int timeout_trigger;
     int timeout_period;
     int timeout_word;
     hwtimer_t timeout_resid;
+    int timeout_occurred;
 
     // Upsampling filters
     int32_t *filter0[CHANNELS];

@@ -102,11 +102,29 @@ FUNCTION_NAME:
     
     { bt  r9, .Linner_loop       ; ldaw dp, dp[SDAC_BUF_STEP] }
     // { bu  .Louter_loop           ; in r11, res[r0] }
+
+
+    // Move the timeout timer on
+    ldw r6, sp[SDAC_STACK_TIMEOUT_RESID];
+    getd r11, res[r6];
+    ldw r6, sp[SDAC_STACK_TIMEOUT_PERIOD];
+    add r11, r11, r6;
+    stw r11, sp[SDAC_STACK_TIMEOUT_TRIG]; // write back to struct
+    ldw r6, sp[SDAC_STACK_TIMEOUT_RESID];
+    setd res[r6], r11; // Move time trigger forwards
     bu  .Louter_loop;
 
     // Select handler
     .align 16
 .sd_timeout:
+    // Get the out dummy word, output it and then invert it to avoid DC output content
+    ldw r6, sp[8]; // Get sd struct base addr
+    ldw r11, r6[SDAC_TIMEOUT_WORD];
+    outpw res[r7], r11, 16;
+    outpw res[r8], r11, 16;
+    not r11, r11;
+    stw r11, r6[SDAC_TIMEOUT_WORD];
+    // Move the timeout timer on
     ldw r6, sp[8]; // Get sd struct base addr
     ldw r11, r6[SDAC_TIMEOUT_PERIOD];
     ldw r6, r6[SDAC_TIMEOUT_TRIG]
@@ -116,6 +134,11 @@ FUNCTION_NAME:
     ldw r6, sp[8]; // Get sd struct base addr
     ldw r6, r6[SDAC_TIMEOUT_RESID];
     setd res[r6], r11; // Move time trigger forwards
+    // Set timeout occurred flag
+    ldw r6, sp[8]; // Get sd struct base addr
+    ldc r11, 0x1;
+    stw r11, r6[SDAC_TIMEOUT_OCCURED];
+
     bu .Louter_loop;
 
 

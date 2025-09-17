@@ -30,7 +30,14 @@ FUNCTION_NAME:
     std r8, r9, sp[2]
     stw r10, sp[6]
     stw dp, sp[7]
-    stw r0, sp[8]
+    // Now store select info for the timeout and copy to stack
+    stw r0, sp[SDAC_STACK_SD_STRUCT_BASE] // Store sd struct addr
+    ldw r4, r0[SDAC_TIMEOUT_PERIOD];
+    stw r4, sp[SDAC_STACK_TIMEOUT_PERIOD]
+    ldw r4, r0[SDAC_TIMEOUT_TRIG];
+    stw r4, sp[SDAC_STACK_TIMEOUT_TRIG]
+    ldw r4, r0[SDAC_TIMEOUT_RESID];
+    stw r4, sp[SDAC_STACK_TIMEOUT_RESID]
 
     // Initialise registers for sigma_delta_1_5_test
     ldw  r10, r0[SDAC_PWM_LOOKUP]
