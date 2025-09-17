@@ -16,6 +16,10 @@
 
 #define SDAC_OUT_PORTS_L 5   // Two ports
 #define SDAC_OUT_PORTS_R 6
+#define SDAC_TIMEOUT_TRIG     7   // Used for safe timeout in SD/PWM
+#define SDAC_TIMEOUT_PERIOD   8   // Used for safe timeout in SD/PWM
+#define SDAC_TIMEOUT_WORD   9   // Used for safe timeout in SD/PWM
+#define SDAC_TIMEOUT_RESID   10   // Used for safe timeout in SD/PWM
 
 // These are offsets to the array exchanged between
 // the filter thread the sigma-delta thread
