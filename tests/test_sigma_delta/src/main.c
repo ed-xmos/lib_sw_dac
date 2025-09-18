@@ -13,6 +13,8 @@
 #include "../../common/sin1500.h"
 #include <xscope.h>
 
+DECLARE_JOB(sigma_delta_task_sf,    (sw_dac_sf_t *, chanend_t));
+
 
 DECLARE_JOB(test_app, (chanend_t, chanend_t, chanend_t, int, int));
 void test_app(chanend_t c_sd_in, chanend_t port_l, chanend_t port_r, int burn, int n_loops) {
@@ -64,10 +66,6 @@ void burn(void){
     while(1);
 }
 
-DECLARE_JOB(run_sd_pwm, (sw_dac_sf_t *, chanend_t));
-void run_sd_pwm(sw_dac_sf_t *sd, chanend_t c_in) {
-    sigma_delta_1_5(sd, c_in);
-}
 
 int main(int argc, char *argv[]) {
     if(argc != 3){
@@ -99,18 +97,18 @@ int main(int argc, char *argv[]) {
 
     if(burn){
     PAR_JOBS(
-        PJOB(burn,              ()),
-        PJOB(burn,              ()),
-        PJOB(burn,              ()),
-        PJOB(burn,              ()),
-        PJOB(burn,              ()),
-        PJOB(test_app,          (c_sd_ip.end_a, c_sd_op_0.end_b, c_sd_op_1.end_b, burn, n_loops)),
-        PJOB(run_sd_pwm,        (&sd, c_sd_ip.end_b))
+        PJOB(burn,                  ()),
+        PJOB(burn,                  ()),
+        PJOB(burn,                  ()),
+        PJOB(burn,                  ()),
+        PJOB(burn,                  ()),
+        PJOB(test_app,              (c_sd_ip.end_a, c_sd_op_0.end_b, c_sd_op_1.end_b, burn, n_loops)),
+        PJOB(sigma_delta_task_sf,   (&sd, c_sd_ip.end_b))
         );
     } else {
     PAR_JOBS(
-        PJOB(test_app,          (c_sd_ip.end_a, c_sd_op_0.end_b, c_sd_op_1.end_b, burn, n_loops)),
-        PJOB(run_sd_pwm,        (&sd, c_sd_ip.end_b))
+        PJOB(test_app,              (c_sd_ip.end_a, c_sd_op_0.end_b, c_sd_op_1.end_b, burn, n_loops)),
+        PJOB(sigma_delta_task_sf,   (&sd, c_sd_ip.end_b))
         );
 
     }

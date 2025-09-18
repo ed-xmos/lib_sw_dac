@@ -14,6 +14,8 @@
 #include "sw_dac_conf_default.h"
 #include "pre_distort.h"
 
+// Assembly kernel that runs the sigma-delta.
+void sigma_delta_1_5(sw_dac_sf_t *sd, chanend_t ce); // does not return
 
 static void init_ports(port_t dac_ports[2], xclock_t clk) {
     for(int i = 0; i < 2; i++) {
@@ -366,7 +368,7 @@ void filter_task(sw_dac_sf_t *sd, chanend_t c_in, chanend_t c_out) {
 
 void sigma_delta_task_sf(sw_dac_sf_t *sd, chanend_t c_in) {
     hwtimer_t tmr = hwtimer_alloc();
-    sd->timeout_period = 70;    // at 1.5MHz this will be 66.666 so set above
+    sd->timeout_period = 70;    // at 1.5MHz this will be 66.666 so set slightly above
     sd->timeout_word = 0x0ff0;  // 50% duty cycle
     sd->timeout_resid = tmr;
     sd->timeout_occurred = 0;
