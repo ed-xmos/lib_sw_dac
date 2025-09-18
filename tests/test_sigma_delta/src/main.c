@@ -16,23 +16,23 @@
 DECLARE_JOB(sigma_delta_task_sf,    (sw_dac_sf_t *, chanend_t));
 
 
-DECLARE_JOB(test_app, (chanend_t, chanend_t, chanend_t, int, int));
-void test_app(chanend_t c_sd_in, chanend_t port_l, chanend_t port_r, int burn, int n_loops) {
+DECLARE_JOB(test_app, (chanend_t, int, int));
+void test_app(chanend_t c_sd_in, int burn, int n_loops) {
     xscope_mode_lossless();
     
     if(burn){
         local_thread_mode_set_bits(thread_mode_fast); // Always issue
     }
-    int n_sd_loops = 5;
+    int n_sd_loops = 10;
 
     const int num_buffs_in_sd = 4;
 
     int32_t data[num_buffs_in_sd][SDAC_BUF_TOTAL] = {{0}};
     int sample_idx = 0;
 
+
     for(int loop_count = 0; loop_count < n_loops; loop_count++){
-        // printf("loop: %d\n", loop_count);
-        // xscope_int(0, loop_count);
+        // printf("loop: %d %d\n", loop_count, n_loops);
 
         int idx = loop_count % num_buffs_in_sd;
         
@@ -48,18 +48,34 @@ void test_app(chanend_t c_sd_in, chanend_t port_l, chanend_t port_r, int burn, i
 
         chanend_out_word(c_sd_in, (int) &data[idx][0]);
 
-        for(int n_outs = 0; n_outs < n_sd_loops; n_outs++){
-            unsigned pwm_l = chanend_in_word(port_l);
-            unsigned pwm_r = chanend_in_word(port_r);
-            // printf("port: 0x%x 0x%x\n", pwm_l, pwm_r);
-            xscope_int(0, pwm_l);
-            xscope_int(1, pwm_r);
-        }
+        printchar('.');
     }
 
     printf("Completed test app\n");
     _Exit(0);
 }
+
+
+DECLARE_JOB(test_app_consume, (chanend_t, chanend_t, int));
+void test_app_consume(chanend_t port_l, chanend_t port_r, int burn) {
+    xscope_mode_lossless();
+    
+    hwtimer_t tmr = hwtimer_alloc();
+
+    if(burn){
+        local_thread_mode_set_bits(thread_mode_fast); // Always issue
+    }
+
+    while(1)
+    {
+        unsigned pwm_l = chanend_in_word(port_l);
+        unsigned pwm_r = chanend_in_word(port_r);
+        // printf("port: 0x%x 0x%x\n", pwm_l, pwm_r);
+        xscope_int(0, pwm_l);
+        xscope_int(1, pwm_r);
+        hwtimer_delay(tmr, 40);
+    }
+}    
 
 DECLARE_JOB(burn, (void));
 void burn(void){
@@ -75,7 +91,7 @@ int main(int argc, char *argv[]) {
     int burn = atoi(argv[1]);
     int n_loops = atoi(argv[2]);
 
-    printf("Started test app, loops: %d, burn: %d\n", burn, n_loops);
+    printf("Started test app, burn: %d, loops: %d\n", burn, n_loops);
 
 
     channel_t c_sd_ip = chan_alloc();
@@ -102,12 +118,14 @@ int main(int argc, char *argv[]) {
         PJOB(burn,                  ()),
         PJOB(burn,                  ()),
         PJOB(burn,                  ()),
-        PJOB(test_app,              (c_sd_ip.end_a, c_sd_op_0.end_b, c_sd_op_1.end_b, burn, n_loops)),
+        PJOB(test_app,              (c_sd_ip.end_a, burn, n_loops)),
+        PJOB(test_app_consume,      (c_sd_op_0.end_b, c_sd_op_1.end_b, burn)),
         PJOB(sigma_delta_task_sf,   (&sd, c_sd_ip.end_b))
         );
     } else {
     PAR_JOBS(
-        PJOB(test_app,              (c_sd_ip.end_a, c_sd_op_0.end_b, c_sd_op_1.end_b, burn, n_loops)),
+        PJOB(test_app,              (c_sd_ip.end_a, burn, n_loops)),
+        PJOB(test_app_consume,      (c_sd_op_0.end_b, c_sd_op_1.end_b, burn)),
         PJOB(sigma_delta_task_sf,   (&sd, c_sd_ip.end_b))
         );
 
